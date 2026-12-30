@@ -87,7 +87,12 @@
   const scenes = {
     planets() {
       // Sunk partly below the bottom edge: [position across, height, radius, ringed].
-      for (const [at, lift, r, ringed] of [[0.07, 20, 38, true], [0.21, 44, 9, false], [0.78, 34, 16, false], [0.92, 4, 52, true]]) {
+      const planets = [
+        [0.07, 20, 38, true], [0.15, 8, 18, false], [0.21, 48, 9, false], [0.29, 6, 30, false], [0.39, 30, 12, true],
+        [0.48, 2, 44, false], [0.58, 42, 8, false], [0.66, 12, 24, true], [0.74, 52, 11, false], [0.81, 22, 17, false],
+        [0.92, 4, 52, true], [0.99, 58, 10, false],
+      ];
+      for (const [at, lift, r, ringed] of planets) {
         planet(Math.round(at * canvas.width), canvas.height - lift, r, ringed);
       }
     },
@@ -111,15 +116,21 @@
       dot(0, deck, canvas.width, 4, red);
       dot(0, floor, canvas.width, 6, '#4a4a55'); // street
     },
-    park() {
-      dot(0, canvas.height - 6, canvas.width, 6, '#3f7a35');
-      for (let x = 2; x < canvas.width; x += 7) dot(x, canvas.height - 8 - (x % 3), 1, 3, theme.colors.g);
-      // White picket fence behind the yard.
-      for (let x = 0; x < canvas.width; x += 12) {
-        dot(x + 2, canvas.height - 26, 3, 2, '#d8d4cc');
-        dot(x, canvas.height - 24, 7, 18, '#d8d4cc');
+    dusk() {
+      // A striped setting sun behind two ranges of hills.
+      const cx = Math.round(canvas.width * 0.13);
+      const r = 44;
+      for (let y = -r; y <= 0; y += 2) {
+        if (y > -22 && (y + 22) % 7 < 2) continue; // gaps near the horizon
+        const half = Math.round(Math.sqrt(r * r - y * y));
+        dot(cx - half, canvas.height - 24 + y, half * 2, 2, y < -26 ? theme.colors.s : theme.colors.a);
       }
-      dot(0, canvas.height - 19, canvas.width, 3, '#b9b4aa');
+      for (const [color, height, wave] of [[theme.colors.d, 26, 41], [theme.colors.k, 14, 23]]) {
+        for (let x = 0; x < canvas.width; x += 2) {
+          const top = height + Math.round(Math.sin(x / wave) * 7 + Math.sin(x / (wave * 2.7)) * 5);
+          dot(x, canvas.height - top, 2, top, color);
+        }
+      }
     },
     seaweed(time) {
       for (let x = 6; x < canvas.width; x += 23) {

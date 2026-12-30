@@ -1,28 +1,35 @@
 /* Themes. The swatch buttons carry data-theme too, so each shows its own colors. */
 :root, [data-theme="sf"] {
   --accent: #ff5a36; --border: #9fc0d4; --shadow: #8a2a1c; --label: #bfe0ee; --spark: #ffd27a; --ink: #1c0d0a; --text: #fff3ea; --muted: #b8c4cc; --panel: #101821;
+  --sky-top: #0f2342; --sky: linear-gradient(#0f2342, #2c5378 45%, #6f95ad 75%, #c9d6dc);
 }
 [data-theme="ocean"] {
   --accent: #6fd6ff; --border: #7f9cff; --shadow: #3349b0; --label: #9ff5e1; --spark: #ffffff; --ink: #06182e; --text: #e6f6ff; --muted: #a9c3e6; --panel: #08101f;
+  --sky-top: #1c6f9c; --sky: linear-gradient(#1c6f9c, #0f4672 40%, #08264a 72%, #041427);
 }
 [data-theme="forest"] {
   --accent: #a6d96a; --border: #b07d4f; --shadow: #2f6b3a; --label: #f2d479; --spark: #ffb454; --ink: #132410; --text: #f1f7e4; --muted: #bccfa8; --panel: #0e180c;
+  --sky-top: #0e2433; --sky: linear-gradient(#0e2433, #1f4a4c 45%, #4f7f5e 75%, #b7c98a);
 }
 [data-theme="chrome"] {
   --accent: #e6e9ef; --border: #9aa0ab; --shadow: #4a4f59; --label: #c9ced8; --spark: #ffffff; --ink: #0c0d10; --text: #f2f4f8; --muted: #9aa0ab; --panel: #0e0f12;
+  --sky-top: #000; --sky: linear-gradient(#000, #000);
 }
 [data-theme="canyon"] {
   --accent: #ff8a4c; --border: #c8553d; --shadow: #7a2e22; --label: #7fd6e8; --spark: #ffd166; --ink: #2b0f08; --text: #fff0e0; --muted: #e0b8a0; --panel: #1f0d08;
+  --sky-top: #1d1b45; --sky: linear-gradient(#1d1b45, #4e2c5e 35%, #a14a5a 62%, #e8824f 82%, #ffc978);
 }
-[data-theme="puppy"] {
-  --accent: #ff6b6b; --border: #8fd0f5; --shadow: #b23a48; --label: #ffd166; --spark: #fff3b0; --ink: #231a12; --text: #fffaf0; --muted: #cdbfae; --panel: #171a24;
+[data-theme="sunset"] {
+  --accent: #ff8fc7; --border: #c79bff; --shadow: #6a2c91; --label: #ffc2dd; --spark: #ffd6a5; --ink: #2a0f3a; --text: #fff0fa; --muted: #d3b4e6; --panel: #220f3a;
+  --sky-top: #1f0b45; --sky: linear-gradient(#1f0b45, #5b2387 40%, #b8489c 68%, #ff7fb0 86%, #ffc2a8);
 }
 
 :root { --title-size: clamp(1.8rem, 7vw, 3rem); }
 
 /* Page */
 * { box-sizing: border-box; }
-body { font-family: 'Pixelify Sans', ui-rounded, system-ui, sans-serif; margin: 0; padding: 1rem 1rem 3rem; background: #000; color: var(--text); }
+html { overscroll-behavior: none; } /* no rubber-band past the top or bottom */
+body { font-family: 'Pixelify Sans', ui-rounded, system-ui, sans-serif; margin: 0; padding: 1rem 1rem 3rem; background: var(--sky) fixed var(--sky-top); min-height: 100vh; color: var(--text); }
 #background { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; image-rendering: pixelated; pointer-events: none; }
 main { max-width: 40rem; margin: 0 auto; }
 h1 { margin: .5rem 0 1.25rem; text-transform: uppercase; text-align: center; font-size: var(--title-size); color: var(--accent); text-shadow: 3px 3px 0 var(--shadow); }
@@ -31,7 +38,7 @@ h1 { margin: .5rem 0 1.25rem; text-transform: uppercase; text-align: center; fon
 /* Each theme frames the panels its own way. Keep every frame 8px wide, or the
    page shifts when the theme changes. */
 :root[data-theme="sf"] .panel { border-color: var(--accent); box-shadow: 6px 6px 0 var(--border); }
-:root[data-theme="puppy"] .panel { border-style: dashed; border-color: var(--accent); }
+:root[data-theme="sunset"] .panel { border-image: linear-gradient(var(--border), var(--accent) 60%, var(--spark)) 8; }
 :root[data-theme="ocean"] .panel { border-style: double; border-radius: 18px; }
 :root[data-theme="forest"] .panel { border-style: ridge; }
 /* Chrome is minimal: hairline silver frames (still 8px of layout), no shadows. */
@@ -86,7 +93,7 @@ input:focus, textarea:focus { outline: none; border-color: var(--accent); }
 
 /* Free square: themes.js paints each theme's design. Its text is kept for
    screen readers only, since the picture already says FREE. */
-.square.free { background: var(--free) center / cover; image-rendering: pixelated; border-color: var(--accent); }
+.square.free { background: var(--free) center / cover; image-rendering: pixelated; border: 0; }
 .square.free span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 @media print {
