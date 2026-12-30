@@ -10,9 +10,9 @@ Cards are saved in the browser's localStorage, so nothing is uploaded.
 - `index.html`: page layout
 - `style.css`: screen and print styles
 - `script.js`: form, card and saving
-- `themes.js`: theme picker
+- `themes.js`: theme picker and pixel art
 - `bullets.js`: bullets in the resolutions box
-- `sparkles.js`: falling sparkle background
+- `background.js`: animated background
 
 ## Run locally
 

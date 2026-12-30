@@ -1,0 +1,231 @@
+// Animated pixel background: twinkles, the theme's drifting sprites and its
+// scenery. Drawn small, then scaled up by CSS so the pixels stay chunky.
+(() => {
+  const PIXEL = 2; // screen pixels per canvas pixel
+  const SPRITE = 2; // canvas pixels per sprite pixel, so the art is readable
+  const canvas = document.getElementById('background');
+  const ctx = canvas.getContext('2d');
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let theme = null;
+  let twinkles = [];
+  let drifters = [];
+  let walkers = []; // things on the ground
+  let last = 0;
+
+  const random = (max) => Math.random() * max;
+  const pick = (items) => items[Math.floor(random(items.length))];
+  const dot = (x, y, w, h, color) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(Math.round(x), Math.round(y), w, h);
+  };
+
+  const makeTwinkle = () => ({
+    x: Math.floor(random(canvas.width)),
+    y: random(canvas.height),
+    speed: 6 + random(18),
+    size: Math.floor(random(3)),
+    color: pick(['#ffffff', theme.colors.a, theme.colors.b, theme.colors.l, theme.colors.s]),
+    phase: random(Math.PI * 2),
+  });
+
+  function makeDrifter() {
+    const { image, motion } = pick(theme.sprites);
+    const speed = 8 + random(16); // canvas pixels per second
+    const direction = Math.random() < 0.5 ? -1 : 1;
+    return {
+      image,
+      x: random(canvas.width),
+      y: random(canvas.height),
+      vx: motion === 'swim' ? speed * direction : 0,
+      vy: motion === 'fall' ? speed : motion === 'rise' ? -speed : 0,
+      phase: random(Math.PI * 2),
+    };
+  }
+
+  // Spread each kind of ground item evenly across the width.
+  const makeWalkers = () => theme.ground.flatMap(({ frames, count, speed, at }, kind) =>
+    Array.from({ length: count }, (_, i) => ({
+      frames,
+      x: (at ? at[i] : (i + 0.3 + kind * 0.23) / count) * canvas.width,
+      vx: speed * (i % 2 ? -1 : 1),
+    })));
+
+  // Keep what is already moving; only add or trim to suit the screen size.
+  function fill(items, area, make) {
+    const count = Math.floor((canvas.width * canvas.height) / area);
+    const kept = items.slice(0, count);
+    while (kept.length < count) kept.push(make());
+    return kept;
+  }
+
+  function resize() {
+    canvas.width = Math.ceil(window.innerWidth / PIXEL);
+    canvas.height = Math.ceil(window.innerHeight / PIXEL);
+    ctx.imageSmoothingEnabled = false; // resizing the canvas resets this
+    if (!theme) return;
+    twinkles = fill(twinkles, 4000, makeTwinkle);
+    drifters = fill(drifters, theme.spacing, makeDrifter);
+    walkers = makeWalkers();
+    draw(0);
+  }
+
+  // A shaded metal planet, optionally ringed.
+  function planet(cx, cy, r, ringed) {
+    const shades = ['#ffffff', '#e6e9ef', '#c9ced8', '#9aa0ab', '#6b7280', '#4a4f59'];
+    for (let y = -r; y <= r; y += 2) {
+      const half = Math.round(Math.sqrt(r * r - y * y));
+      dot(cx - half, cy + y, half * 2, 2, shades[Math.min(5, Math.floor(((y + r) / (2 * r)) * 6))]);
+    }
+    dot(cx - r / 2, cy - r / 2, 3, 3, '#ffffff'); // shine
+    if (!ringed) return;
+    for (let x = -r * 1.7; x <= r * 1.7; x += 1) {
+      const dip = Math.sqrt(1 - (x / (r * 1.7)) ** 2) * r * 0.35;
+      dot(cx + x, cy + dip - x * 0.12, 2, 2, '#e6e9ef');
+    }
+  }
+
+  const scenes = {
+    planets() {
+      // Sunk partly below the bottom edge: [position across, height, radius, ringed].
+      for (const [at, lift, r, ringed] of [[0.07, 20, 38, true], [0.21, 44, 9, false], [0.78, 34, 16, false], [0.92, 4, 52, true]]) {
+        planet(Math.round(at * canvas.width), canvas.height - lift, r, ringed);
+      }
+    },
+    bay() {
+      const floor = canvas.height - 6;
+      const deck = floor - 26;
+      const red = theme.colors.a;
+      dot(0, deck + 8, canvas.width, floor - deck - 8, '#1d4258'); // water
+      // Bridge towers with cables sagging between them.
+      const span = 180;
+      for (let x = 0; x < canvas.width; x += 3) {
+        const along = ((((x - 40) % span) + span) % span) / span; // 0 at a tower
+        dot(x, deck - 62 + Math.round((1 - (2 * along - 1) ** 2) * 52), 2, 2, red);
+        if (x % 12 === 0) dot(x, deck - 62 + Math.round((1 - (2 * along - 1) ** 2) * 52), 1, 62 - Math.round((1 - (2 * along - 1) ** 2) * 52), theme.colors.d);
+      }
+      for (let x = 40; x < canvas.width; x += span) {
+        dot(x - 4, deck - 64, 3, floor - deck + 64, red);
+        dot(x + 3, deck - 64, 3, floor - deck + 64, red);
+        for (const y of [deck - 58, deck - 40, deck - 20]) dot(x - 4, y, 10, 3, red);
+      }
+      dot(0, deck, canvas.width, 4, red);
+      dot(0, floor, canvas.width, 6, '#4a4a55'); // street
+    },
+    park() {
+      dot(0, canvas.height - 6, canvas.width, 6, '#3f7a35');
+      for (let x = 2; x < canvas.width; x += 7) dot(x, canvas.height - 8 - (x % 3), 1, 3, theme.colors.g);
+      // White picket fence behind the yard.
+      for (let x = 0; x < canvas.width; x += 12) {
+        dot(x + 2, canvas.height - 26, 3, 2, '#d8d4cc');
+        dot(x, canvas.height - 24, 7, 18, '#d8d4cc');
+      }
+      dot(0, canvas.height - 19, canvas.width, 3, '#b9b4aa');
+    },
+    seaweed(time) {
+      for (let x = 6; x < canvas.width; x += 23) {
+        const height = 24 + (x * 7) % 40;
+        for (let i = 0; i < height; i += 2) {
+          const sway = Math.sin(time / 900 + x + i / 9) * 3;
+          dot(x + sway, canvas.height - i, 3, 2, theme.colors.d);
+        }
+      }
+      // Coral: branching stems with a round brain coral between them.
+      const coral = ['#ff7a8a', '#ff9f5a', '#c77dff'];
+      for (let x = 20, i = 0; x < canvas.width; x += 44, i++) {
+        const color = coral[i % 3];
+        const height = 18 + (i * 13) % 22;
+        dot(x, canvas.height - height, 4, height, color);
+        for (let y = 6, side = 1; y < height - 4; y += 7, side = -side) {
+          dot(side > 0 ? x + 4 : x - 7, canvas.height - y, 7, 3, color);
+          dot(side > 0 ? x + 8 : x - 7, canvas.height - y - 9, 3, 9, color);
+        }
+        for (let row = 0; row < 9; row += 2) {
+          const half = Math.round(Math.sqrt(81 - (8 - row) ** 2));
+          dot(x + 22 - half, canvas.height - 9 + row, half * 2, 2, coral[(i + 1) % 3]);
+        }
+      }
+    },
+    treeline() {
+      // Rows of triangles with trunks, taller and shorter by turns.
+      for (let x = 0, i = 0; x < canvas.width + 20; x += 17, i++) {
+        const height = 30 + (i * 37) % 34;
+        for (let row = 0; row < height; row += 2) {
+          const half = Math.round(((row % 16) + row / 3) / 3) + 1;
+          dot(x - half, canvas.height - height + row - 6, half * 2 + 1, 2, theme.colors.d);
+        }
+        dot(x - 1, canvas.height - 6, 3, 6, theme.colors.n);
+      }
+    },
+    mesas() {
+      // Flat-topped cliffs in bands of rock, far ones first.
+      const bands = [theme.colors.b, theme.colors.d, theme.colors.n];
+      for (let x = 0, i = 0; x < canvas.width; x += 47, i++) {
+        const height = 28 + (i * 41) % 52;
+        for (let row = 0; row < height; row += 2) {
+          const inset = Math.max(0, 12 - Math.floor(row / 3));
+          dot(x + inset, canvas.height - height + row, 56 - inset * 2, 2, bands[Math.floor((height - row) / 8) % 3]);
+        }
+      }
+      dot(0, canvas.height - 6, canvas.width, 6, '#c98a55'); // sand
+    },
+  };
+
+  function draw(time) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (const s of twinkles) {
+      // The arms grow and shrink over time.
+      const arm = Math.round(s.size * (0.5 + 0.5 * Math.sin(time / 300 + s.phase)));
+      dot(s.x - arm, s.y, arm * 2 + 1, 1, s.color);
+      dot(s.x, s.y - arm, 1, arm * 2 + 1, s.color);
+    }
+    scenes[theme.scene]?.(time);
+    for (const d of drifters) {
+      const sway = Math.sin(time / 700 + d.phase) * 3;
+      ctx.save();
+      ctx.translate(Math.round(d.x + (d.vy ? sway : 0)), Math.round(d.y + (d.vx ? sway : 0)));
+      if (d.vx < 0) ctx.scale(-1, 1); // face the way it swims
+      const { width, height } = d.image;
+      ctx.drawImage(d.image, -width, -height, width * SPRITE, height * SPRITE); // centered
+      ctx.restore();
+    }
+    for (const w of walkers) {
+      const image = w.frames[Math.floor(time / 300) % w.frames.length];
+      const width = image.width * SPRITE;
+      const height = image.height * SPRITE;
+      ctx.save();
+      ctx.translate(Math.round(w.x), canvas.height - height - 3);
+      if (w.vx < 0) ctx.scale(-1, 1);
+      ctx.drawImage(image, -width / 2, 0, width, height);
+      ctx.restore();
+    }
+  }
+
+  // Move something, sending it back in from the other side once it leaves.
+  function move(item, vx, vy, seconds) {
+    const margin = 28; // enough for the largest sprite to leave the screen
+    const wrap = (value, size) => (value > size + margin ? -margin : value < -margin ? size + margin : value);
+    item.x = wrap(item.x + vx * seconds, canvas.width);
+    if (vy) item.y = wrap(item.y + vy * seconds, canvas.height);
+  }
+
+  function tick(time) {
+    const seconds = Math.min((time - last) / 1000, 0.1);
+    last = time;
+    if (theme && !still.matches) {
+      for (const s of twinkles) move(s, 0, s.speed, seconds);
+      for (const d of drifters) move(d, d.vx, d.vy, seconds);
+      for (const w of walkers) move(w, w.vx, 0, seconds);
+      draw(time);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  document.addEventListener('themechange', (event) => {
+    theme = event.detail;
+    twinkles = [];
+    drifters = [];
+    resize();
+  });
+  window.addEventListener('resize', resize);
+  requestAnimationFrame(tick);
+})();

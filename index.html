@@ -7,31 +7,23 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans&display=swap">
-  <!-- Only used for the free square, so download just those letters. -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cherry+Bomb+One&text=FRE&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <canvas id="sparkles" aria-hidden="true"></canvas>
-  <!-- Pixel circle shared by the theme buttons: ring, two colors, shine. -->
+  <canvas id="background" aria-hidden="true"></canvas>
+  <!-- Pixel circle shared by the theme buttons: ring, two-color rim, dark center. -->
   <svg width="0" height="0" style="position: absolute" aria-hidden="true">
     <symbol id="pixel-circle" viewBox="0 0 12 12" shape-rendering="crispEdges">
       <path fill="var(--ring, transparent)" fill-rule="evenodd" d="M4 0h4v1h1v1h1v1h1v1h1v4h-1v1h-1v1h-1v1H8v1H4v-1H3v-1H2V9H1V8H0V4h1V3h1V2h1V1h1zM4 1v1H3v1H2v1H1v4h1v1h1v1h1v1h4v-1h1V9h1V8h1V4h-1V3H9V2H8V1z"/>
       <path fill="var(--accent)" d="M4 1h4v1h1v1h1v1h1v4h-1v1H9v1H8v1H4v-1H3V9H2V8H1V4h1V3h1V2h1z"/>
       <path fill="var(--border)" d="M8 3h2v1h1v4h-1v1H9v1H8v1H4v-1H3V8h1V7h1V6h1V5h1V4h1z"/>
-      <path fill="#fff" d="M4 3h2v1H4v2H3V4h1z"/>
+      <path fill="var(--panel)" d="M4 2h4v1h1v1h1v4H9v1H8v1H4V9H3V8H2V4h1V3h1z"/>
     </symbol>
   </svg>
   <main>
     <h1>2027 Resolutions Bingo</h1>
 
-    <div id="themes" class="panel" role="group" aria-label="Theme">
-      <button type="button" class="swatch" data-theme="candy" aria-label="Candy theme" title="Candy"><svg><use href="#pixel-circle"/></svg></button>
-      <button type="button" class="swatch" data-theme="ocean" aria-label="Ocean theme" title="Ocean"><svg><use href="#pixel-circle"/></svg></button>
-      <button type="button" class="swatch" data-theme="mint" aria-label="Mint theme" title="Mint"><svg><use href="#pixel-circle"/></svg></button>
-      <button type="button" class="swatch" data-theme="sunset" aria-label="Sunset theme" title="Sunset"><svg><use href="#pixel-circle"/></svg></button>
-      <button type="button" class="swatch" data-theme="cherry" aria-label="Cherry theme" title="Cherry"><svg><use href="#pixel-circle"/></svg></button>
-    </div>
+    <div id="themes" class="panel" role="group" aria-label="Theme"></div>
 
     <!-- The lock layer covers the form once a card has been made. -->
     <div class="form-wrap">
@@ -60,9 +52,9 @@
       <button type="button" id="print">Print</button>
     </section>
   </main>
+  <script src="background.js"></script>
   <script src="themes.js"></script>
   <script src="script.js"></script>
   <script src="bullets.js"></script>
-  <script src="sparkles.js"></script>
 </body>
 </html>
