@@ -6,7 +6,7 @@
   <title>2027 Resolutions Bingo</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tiny5&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -23,7 +23,13 @@
   <main>
     <h1>2027 Resolutions Bingo</h1>
 
-    <div id="themes" class="panel" role="group" aria-label="Theme"></div>
+    <div id="options" class="panel">
+      <div id="themes" role="group" aria-label="Theme"></div>
+      <div id="sizes" role="group" aria-label="Grid size">
+        <button type="button" class="size" data-size="3">3x3</button>
+        <button type="button" class="size" data-size="5">5x5</button>
+      </div>
+    </div>
 
     <!-- The lock layer covers the form once a card has been made. -->
     <div class="form-wrap">
@@ -31,7 +37,7 @@
         <label for="name">Name</label>
         <input id="name" autocomplete="off">
 
-        <label for="goals">Resolutions, one per line (up to 24)</label>
+        <label for="goals">Resolutions, one per line (up to <span id="max">24</span>)</label>
         <div class="goals-box">
           <textarea id="goals" rows="10"></textarea>
           <div id="bullets" aria-hidden="true"><div></div></div>

@@ -1,6 +1,6 @@
 # Resolution Bingo
 
-Make a 5x5 bingo card from your New Year's resolutions, then print it.
+Make a 3x3 or 5x5 bingo card from your New Year's resolutions, then print it.
 Plain HTML, CSS and JavaScript with no build step.
 
 Cards are saved in the browser's localStorage, so nothing is uploaded.

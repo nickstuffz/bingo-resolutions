@@ -1,6 +1,7 @@
 // Card building, saving and the edit/locked states of the page.
 const KEY = 'resolution-bingo'; // localStorage key
-const SLOTS = 24; // 5x5 grid minus the free space
+const SIZES = [3, 5]; // grid sizes on offer
+const DEFAULT_SIZE = 5;
 
 const $ = (id) => document.getElementById(id);
 const toLines = (value) => value.split('\n').map((line) => line.trim()).filter(Boolean);
@@ -8,12 +9,13 @@ const toLines = (value) => value.split('\n').map((line) => line.trim()).filter(B
 // ---- Saved state ----
 
 function loadState() {
-  const empty = { name: '', goals: '', squares: [] };
+  const empty = { name: '', goals: '', size: DEFAULT_SIZE, squares: [] };
   try {
     const saved = JSON.parse(storage.get(KEY));
     if (saved && Array.isArray(saved.squares)) {
-      // Cards saved with a different grid size are dropped.
-      return { ...empty, ...saved, squares: saved.squares.length === SLOTS + 1 ? saved.squares : [] };
+      const size = SIZES.includes(saved.size) ? saved.size : DEFAULT_SIZE;
+      // A card that doesn't fill its grid is dropped.
+      return { ...empty, ...saved, size, squares: saved.squares.length === size * size ? saved.squares : [] };
     }
   } catch { /* unreadable: start over */ }
   return empty;
@@ -21,6 +23,9 @@ function loadState() {
 
 let state = loadState();
 let editing = false;
+let size = state.size; // the picked grid size; the card keeps its own until remade
+
+const slots = () => size * size - 1; // every square but the free one
 
 // ---- Card ----
 
@@ -33,9 +38,9 @@ function shuffle(items) {
 }
 
 function makeSquares(goals) {
-  const blanks = Array(SLOTS - goals.length).fill('');
+  const blanks = Array(slots() - goals.length).fill('');
   const squares = shuffle([...goals, ...blanks]).map((text) => ({ text }));
-  squares.splice(SLOTS / 2, 0, { text: 'FREE', free: true }); // center square
+  squares.splice(slots() / 2, 0, { text: 'FREE', free: true }); // center square
   return squares;
 }
 
@@ -71,6 +76,7 @@ function updateStatus() {
 function render() {
   $('card-name').textContent = `${state.name}'s 2027 Bingo`;
   $('card-name').hidden = !state.name;
+  $('card').style.setProperty('--size', state.size);
   $('card').replaceChildren(...state.squares.map((square) => {
     const cell = document.createElement('div');
     cell.className = square.free ? 'square free' : 'square';
@@ -87,10 +93,20 @@ function render() {
 
 function updateCount() {
   const n = toLines($('goals').value).length;
-  $('count').textContent = n > SLOTS
-    ? `${n} of ${SLOTS}. Remove ${n - SLOTS}.`
-    : `${n} of ${SLOTS}. Empty squares are left blank.`;
-  $('make').disabled = n > SLOTS;
+  const max = slots();
+  $('max').textContent = max;
+  $('count').textContent = n > max
+    ? `${n} of ${max}. Remove ${n - max}.`
+    : `${n} of ${max}. Empty squares are left blank.`;
+  $('make').disabled = n > max;
+}
+
+// ---- Grid size ----
+
+function setSize(value) {
+  size = value;
+  for (const button of $('sizes').children) button.setAttribute('aria-pressed', Number(button.dataset.size) === size);
+  updateCount();
 }
 
 // Also tells the other input listeners (count, bullets) about the new text.
@@ -117,6 +133,7 @@ function removeEmptyLines() {
 function showSaved() {
   editing = false;
   $('name').value = state.name;
+  setSize(state.size);
   setGoals(toLines(state.goals).join('\n'));
   render();
 }
@@ -124,6 +141,18 @@ function showSaved() {
 // ---- Events ----
 
 $('goals').addEventListener('input', updateCount);
+
+// A made card can't change size, so picking another one reopens the form.
+// The card is only replaced on Make; Cancel goes back to it.
+$('sizes').addEventListener('click', (event) => {
+  const picked = Number(event.target.dataset.size);
+  if (!picked || picked === size) return;
+  setSize(picked);
+  if (state.squares.length) {
+    editing = true;
+    updateStatus();
+  }
+});
 
 // No empty lines: block Enter where it would leave one behind, and tidy up
 // after pasting or leaving the box.
@@ -145,7 +174,7 @@ $('goals').addEventListener('blur', () => {
 $('form').addEventListener('submit', (event) => {
   event.preventDefault();
   const goals = toLines($('goals').value);
-  state = { name: $('name').value.trim(), goals: goals.join('\n'), squares: makeSquares(goals) };
+  state = { name: $('name').value.trim(), goals: goals.join('\n'), size, squares: makeSquares(goals) };
   storage.set(KEY, JSON.stringify(state));
   editing = false;
   render();
