@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2027 Resolutions Bingo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cherry+Bomb+One&family=Pixelify+Sans&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="sparkles" aria-hidden="true"></canvas>
+  <main>
+    <h1 id="print-name" hidden></h1>
+    <h1>2027 Resolutions Bingo</h1>
+
+    <div class="form-wrap">
+    <form id="form">
+      <label for="name">Name</label>
+      <input id="name" autocomplete="off">
+
+      <label for="goals">Resolutions, one per line (up to 24)</label>
+      <div class="goals-box">
+        <textarea id="goals" rows="10"></textarea>
+        <div id="bullets" aria-hidden="true"><div></div></div>
+      </div>
+      <p id="count"></p>
+
+      <button type="submit" id="make">Make my card</button>
+      <button type="button" id="cancel" hidden>Cancel</button>
+    </form>
+    <div id="lock" hidden>
+      <button type="button" id="edit">Edit</button>
+    </div>
+    </div>
+
+    <section id="result" hidden>
+      <h2 id="card-name" hidden></h2>
+      <div id="card"></div>
+      <button type="button" id="print">Print</button>
+    </section>
+  </main>
+  <script src="script.js"></script>
+  <script src="bullets.js"></script>
+  <script src="sparkles.js"></script>
+</body>
+</html>
