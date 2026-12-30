@@ -1,12 +1,17 @@
 // Falling pixel sparkles. Drawn small, then scaled up by CSS so the pixels stay chunky.
 (() => {
   const PIXEL = 2; // screen pixels per sparkle pixel
-  const COLORS = ['#ffffff', '#ff9ecf', '#b9a3ff', '#9ee7ff', '#ffe58a'];
   const canvas = document.getElementById('sparkles');
   const ctx = canvas.getContext('2d');
   const still = window.matchMedia('(prefers-reduced-motion: reduce)');
   let sparkles = [];
   let last = 0;
+  let colors = [];
+
+  function readColors() {
+    const theme = getComputedStyle(document.documentElement);
+    colors = ['#ffffff', ...['--accent', '--border', '--label', '--spark'].map((name) => theme.getPropertyValue(name))];
+  }
 
   const random = (max) => Math.random() * max;
 
@@ -15,7 +20,7 @@
     y,
     speed: 12 + random(36), // sparkle pixels per second
     size: Math.floor(random(3)), // 0 = dot, 1 = small plus, 2 = big plus
-    color: COLORS[Math.floor(random(COLORS.length))],
+    color: Math.floor(random(5)), // index into colors
     phase: random(Math.PI * 2),
   });
 
@@ -35,7 +40,7 @@
       const y = Math.floor(s.y);
       // Twinkle: the arms grow and shrink over time.
       const arm = Math.round(s.size * (0.5 + 0.5 * Math.sin(time / 300 + s.phase)));
-      ctx.fillStyle = s.color;
+      ctx.fillStyle = colors[s.color];
       ctx.fillRect(s.x - arm, y, arm * 2 + 1, 1);
       ctx.fillRect(s.x, y - arm, 1, arm * 2 + 1);
     }
@@ -54,7 +59,12 @@
     requestAnimationFrame(tick);
   }
 
+  document.addEventListener('themechange', () => {
+    readColors();
+    draw(0);
+  });
   window.addEventListener('resize', resize);
+  readColors();
   resize();
   requestAnimationFrame(tick);
 })();

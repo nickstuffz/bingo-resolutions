@@ -1,5 +1,21 @@
 # Resolution Bingo
 
-Run locally with live reload:
+Make a 5x5 bingo card from your New Year's resolutions, then print it.
+Plain HTML, CSS and JavaScript with no build step.
+
+Cards are saved in the browser's localStorage, so nothing is uploaded.
+
+## Files
+
+- `index.html`: page layout
+- `style.css`: screen and print styles
+- `script.js`: form, card and saving
+- `themes.js`: theme picker
+- `bullets.js`: bullets in the resolutions box
+- `sparkles.js`: falling sparkle background
+
+## Run locally
+
+With live reload:
 
     npx live-server

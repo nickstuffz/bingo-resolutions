@@ -1,20 +1,27 @@
-const KEY = 'resolution-bingo';
+// Card building, saving and the edit/locked states of the page.
+const KEY = 'resolution-bingo'; // localStorage key
 const SLOTS = 24; // 5x5 grid minus the free space
 
 const $ = (id) => document.getElementById(id);
+const toLines = (value) => value.split('\n').map((line) => line.trim()).filter(Boolean);
+
+// ---- Saved state ----
+
 function loadState() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));
-    // Cards saved with a different grid size are dropped.
     if (saved && Array.isArray(saved.squares)) {
+      // Cards saved with a different grid size are dropped.
       return { ...saved, squares: saved.squares.length === SLOTS + 1 ? saved.squares : [] };
     }
   } catch { /* unreadable: start over */ }
   return { name: '', goals: '', squares: [] };
 }
-let state = loadState();
 
-const goalList = () => $('goals').value.split('\n').map((g) => g.trim()).filter(Boolean);
+let state = loadState();
+let editing = false;
+
+// ---- Card ----
 
 function shuffle(items) {
   for (let i = items.length - 1; i > 0; i--) {
@@ -24,43 +31,11 @@ function shuffle(items) {
   return items;
 }
 
-function updateCount() {
-  const n = goalList().length;
-  $('count').textContent = n > SLOTS
-    ? `${n} of ${SLOTS}. Remove ${n - SLOTS}.`
-    : `${n} of ${SLOTS}. Empty squares are left blank.`;
-  $('make').disabled = n > SLOTS;
-}
-
-let editing = false;
-
-// Once a card exists, show either the card (form covered) or the form (card hidden).
-function updateStatus() {
-  const hasCard = state.squares.length > 0;
-  const locked = hasCard && !editing;
-  $('lock').hidden = !locked;
-  $('form').inert = locked;
-  $('result').hidden = !locked;
-  $('cancel').hidden = !(hasCard && editing);
-}
-
-function render() {
-  $('result').hidden = state.squares.length === 0; // must be visible for fitText
-  const heading = state.name ? `${state.name}'s 2027 Bingo` : '';
-  $('card-name').textContent = heading;
-  $('card-name').hidden = !state.name;
-  $('print-name').textContent = heading;
-  $('print-name').hidden = !state.name;
-  $('card').replaceChildren(...state.squares.map((square) => {
-    const cell = document.createElement('div');
-    cell.className = square.free ? 'square free' : 'square';
-    const text = document.createElement('span');
-    text.textContent = square.text;
-    cell.append(text);
-    return cell;
-  }));
-  fitText();
-  updateStatus();
+function makeSquares(goals) {
+  const blanks = Array(SLOTS - goals.length).fill('');
+  const squares = shuffle([...goals, ...blanks]).map((text) => ({ text }));
+  squares.splice(SLOTS / 2, 0, { text: 'FREE', free: true }); // center square
+  return squares;
 }
 
 // Shrink any square's text until it fits. Sizes are stored relative to the
@@ -82,38 +57,75 @@ function fitText() {
   }
 }
 
-$('form').addEventListener('submit', (event) => {
-  event.preventDefault();
-  const picked = goalList();
-  if (picked.length > SLOTS) return;
-  while (picked.length < SLOTS) picked.push('');
-  const squares = shuffle(picked).map((text) => ({ text }));
-  squares.splice(SLOTS / 2, 0, { text: 'FREE', free: true }); // center square
-  state = { name: $('name').value.trim(), goals: $('goals').value, squares };
-  localStorage.setItem(KEY, JSON.stringify(state));
-  editing = false;
-  render();
-});
+// Once a card exists, show either the card (form covered) or the form (card hidden).
+function updateStatus() {
+  const hasCard = state.squares.length > 0;
+  const locked = hasCard && !editing;
+  $('lock').hidden = !locked;
+  $('form').inert = locked;
+  $('result').hidden = !locked;
+  $('cancel').hidden = !(hasCard && editing);
+}
 
-// No empty lines: block Enter where it would leave one behind, and tidy up
-// after pasting or leaving the box.
-const cleanLines = (value) => value.split('\n').map((g) => g.trim()).filter(Boolean).join('\n');
+function render() {
+  $('card-name').textContent = `${state.name}'s 2027 Bingo`;
+  $('card-name').hidden = !state.name;
+  $('card').replaceChildren(...state.squares.map((square) => {
+    const cell = document.createElement('div');
+    cell.className = square.free ? 'square free' : 'square';
+    const text = document.createElement('span');
+    text.textContent = square.text;
+    cell.append(text);
+    return cell;
+  }));
+  updateStatus();
+  fitText(); // after updateStatus: the card must be visible
+}
+
+// ---- Resolutions box ----
+
+function updateCount() {
+  const n = toLines($('goals').value).length;
+  $('count').textContent = n > SLOTS
+    ? `${n} of ${SLOTS}. Remove ${n - SLOTS}.`
+    : `${n} of ${SLOTS}. Empty squares are left blank.`;
+  $('make').disabled = n > SLOTS;
+}
+
+// Also tells the other input listeners (count, bullets) about the new text.
+function setGoals(value) {
+  $('goals').value = value;
+  $('goals').dispatchEvent(new Event('input'));
+}
 
 function removeEmptyLines() {
   const box = $('goals');
-  const cleaned = cleanLines(box.value);
+  const cleaned = toLines(box.value).join('\n');
   if (cleaned === box.value) return;
 
   // Find where the cursor lands in the cleaned text.
   const before = box.value.slice(0, box.selectionStart);
-  const kept = cleanLines(before);
+  const kept = toLines(before).join('\n');
   const caret = kept.length + (kept && /\n\s*$/.test(before) ? 1 : 0);
 
-  box.value = cleaned;
+  setGoals(cleaned);
   if (document.activeElement === box) box.setSelectionRange(caret, caret);
-  box.dispatchEvent(new Event('input')); // refresh the count and bullets
 }
 
+// Put the saved name and list back in the form and show the saved card.
+function showSaved() {
+  editing = false;
+  $('name').value = state.name;
+  setGoals(toLines(state.goals).join('\n'));
+  render();
+}
+
+// ---- Events ----
+
+$('goals').addEventListener('input', updateCount);
+
+// No empty lines: block Enter where it would leave one behind, and tidy up
+// after pasting or leaving the box.
 $('goals').addEventListener('beforeinput', (event) => {
   if (event.inputType !== 'insertLineBreak' && event.inputType !== 'insertParagraph') return;
   const { value, selectionStart } = event.target;
@@ -127,28 +139,25 @@ $('goals').addEventListener('blur', () => {
   // Switching tabs or apps also fires blur; leave the line being typed alone then.
   if (document.activeElement !== $('goals')) removeEmptyLines();
 });
-$('goals').addEventListener('input', updateCount);
+
+// The Make button is disabled when there are too many lines, which blocks submit.
+$('form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const goals = toLines($('goals').value);
+  state = { name: $('name').value.trim(), goals: goals.join('\n'), squares: makeSquares(goals) };
+  localStorage.setItem(KEY, JSON.stringify(state));
+  editing = false;
+  render();
+});
 $('edit').addEventListener('click', () => {
   editing = true;
   updateStatus();
   $('goals').focus();
 });
-// Leave edit mode without touching the saved card.
-$('cancel').addEventListener('click', () => {
-  $('name').value = state.name;
-  $('goals').value = state.goals;
-  removeEmptyLines();
-  $('goals').dispatchEvent(new Event('input'));
-  editing = false;
-  render();
-});
+$('cancel').addEventListener('click', showSaved);
 $('print').addEventListener('click', () => window.print());
-window.addEventListener('resize', fitText);
-document.fonts.ready.then(fitText); // the pixel font changes text size once loaded
-document.fonts.addEventListener('loadingdone', fitText); // fonts that arrive later
 
-$('name').value = state.name;
-$('goals').value = state.goals;
-removeEmptyLines();
-updateCount();
-render();
+window.addEventListener('resize', fitText);
+document.fonts.addEventListener('loadingdone', fitText); // web fonts change text size
+
+showSaved();
