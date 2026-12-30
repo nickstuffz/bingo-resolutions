@@ -97,9 +97,12 @@ input:focus, textarea:focus { outline: none; border-color: var(--accent); }
 .square.free span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 @media print {
-  body { background: #fff; color: #000; padding: 0; }
+  body { background: #fff; color: #000; padding: 0; min-height: 0; } /* no blank second page */
   #background, #themes, .form-wrap, #print { display: none; }
   #result { margin-top: 0; padding: 0; background: none; border: 0; box-shadow: none; }
+  /* Keeps the square card and its heading on one landscape page. */
+  main { max-width: none; } /* lets a long name use the whole width */
+  #card { max-width: min(40rem, 75vh); margin: 0 auto; }
   h1, #card-name { color: var(--shadow); text-shadow: none; }
   /* A named card's heading replaces the page title. */
   #card-name { margin: .5rem 0 1.25rem; font-size: var(--title-size); }

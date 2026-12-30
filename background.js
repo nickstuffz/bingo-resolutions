@@ -69,11 +69,14 @@
     draw(0);
   }
 
+  // Half the width of a circle of radius r, at height y from its center.
+  const halfWidth = (r, y) => Math.round(Math.sqrt(r * r - y * y));
+
   // A shaded metal planet, optionally ringed.
   function planet(cx, cy, r, ringed) {
     const shades = ['#ffffff', '#e6e9ef', '#c9ced8', '#9aa0ab', '#6b7280', '#4a4f59'];
     for (let y = -r; y <= r; y += 2) {
-      const half = Math.round(Math.sqrt(r * r - y * y));
+      const half = halfWidth(r, y);
       dot(cx - half, cy + y, half * 2, 2, shades[Math.min(5, Math.floor(((y + r) / (2 * r)) * 6))]);
     }
     dot(cx - r / 2, cy - r / 2, 3, 3, '#ffffff'); // shine
@@ -105,8 +108,10 @@
       const span = 180;
       for (let x = 0; x < canvas.width; x += 3) {
         const along = ((((x - 40) % span) + span) % span) / span; // 0 at a tower
-        dot(x, deck - 62 + Math.round((1 - (2 * along - 1) ** 2) * 52), 2, 2, red);
-        if (x % 12 === 0) dot(x, deck - 62 + Math.round((1 - (2 * along - 1) ** 2) * 52), 1, 62 - Math.round((1 - (2 * along - 1) ** 2) * 52), theme.colors.d);
+        const sag = Math.round((1 - (2 * along - 1) ** 2) * 52); // lowest mid-span
+        const cable = deck - 62 + sag;
+        dot(x, cable, 2, 2, red);
+        if (x % 12 === 0) dot(x, cable, 1, deck - cable, theme.colors.d); // hanger
       }
       for (let x = 40; x < canvas.width; x += span) {
         dot(x - 4, deck - 64, 3, floor - deck + 64, red);
@@ -122,7 +127,7 @@
       const r = 44;
       for (let y = -r; y <= 0; y += 2) {
         if (y > -22 && (y + 22) % 7 < 2) continue; // gaps near the horizon
-        const half = Math.round(Math.sqrt(r * r - y * y));
+        const half = halfWidth(r, y);
         dot(cx - half, canvas.height - 24 + y, half * 2, 2, y < -26 ? theme.colors.s : theme.colors.a);
       }
       for (const [color, height, wave] of [[theme.colors.d, 26, 41], [theme.colors.k, 14, 23]]) {
@@ -151,7 +156,7 @@
           dot(side > 0 ? x + 8 : x - 7, canvas.height - y - 9, 3, 9, color);
         }
         for (let row = 0; row < 9; row += 2) {
-          const half = Math.round(Math.sqrt(81 - (8 - row) ** 2));
+          const half = halfWidth(9, 8 - row);
           dot(x + 22 - half, canvas.height - 9 + row, half * 2, 2, coral[(i + 1) % 3]);
         }
       }
@@ -181,6 +186,17 @@
     },
   };
 
+  // Draw a sprite centered on x, y, mirrored if it is heading left.
+  function drawSprite(image, x, y, mirrored) {
+    const width = image.width * SPRITE;
+    const height = image.height * SPRITE;
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y));
+    if (mirrored) ctx.scale(-1, 1);
+    ctx.drawImage(image, -width / 2, -height / 2, width, height);
+    ctx.restore();
+  }
+
   function draw(time) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     for (const s of twinkles) {
@@ -192,22 +208,13 @@
     scenes[theme.scene]?.(time);
     for (const d of drifters) {
       const sway = Math.sin(time / 700 + d.phase) * 3;
-      ctx.save();
-      ctx.translate(Math.round(d.x + (d.vy ? sway : 0)), Math.round(d.y + (d.vx ? sway : 0)));
-      if (d.vx < 0) ctx.scale(-1, 1); // face the way it swims
-      const { width, height } = d.image;
-      ctx.drawImage(d.image, -width, -height, width * SPRITE, height * SPRITE); // centered
-      ctx.restore();
+      // Sway across the direction of travel.
+      drawSprite(d.image, d.x + (d.vy ? sway : 0), d.y + (d.vx ? sway : 0), d.vx < 0);
     }
     for (const w of walkers) {
       const image = w.frames[Math.floor(time / 300) % w.frames.length];
-      const width = image.width * SPRITE;
-      const height = image.height * SPRITE;
-      ctx.save();
-      ctx.translate(Math.round(w.x), canvas.height - height - 3);
-      if (w.vx < 0) ctx.scale(-1, 1);
-      ctx.drawImage(image, -width / 2, 0, width, height);
-      ctx.restore();
+      const y = canvas.height - (image.height * SPRITE) / 2 - 3; // feet on the ground
+      drawSprite(image, w.x, y, w.vx < 0);
     }
   }
 

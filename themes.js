@@ -12,7 +12,6 @@
   const cloud = ['......aaaa.......', '....aaaaaaaa.aa..', '..aaaaaaaaaaaaaa.', '.aaaaaaaaaaaaaaaa', '..bbbbbbbbbbbbb..'];
   const bird = ['kk.....kk', '..kk.kk..', '....k....'];
 
-
   const fish = ['a....aaaa...', 'aa..aaaaaa..', 'aaaaaaaaawa.', 'aaaaaaaaakaa', 'aaaaaaaaaaaa', 'aa..aaaaaa..', 'a....aaaa...'];
   const angelfish = ['...ss......', '...sss.....', '....sss....', '....wsws...', 's..swswss..', 'sswswswsks.', 'sswswswssss', 's..swswss..', '....wsws...', '....sss....', '...sss.....', '...ss......'];
   const puffer = ['....l.l.l....', '...lllllll...', '..lllllllll..', 'l.llllllwkll.', 'llllllllwwll.', '.lllllllllll.', 'l.wwwwwwwwll.', '..wwwwwwwww..', '...wwwwwww...', '....l.l.l....'];
@@ -40,9 +39,14 @@
     E: ['######', '######', '##....', '##....', '#####.', '#####.', '##....', '######', '######'],
   };
 
-  // sprites: what drifts across the background. motion: 'fall', 'rise' or 'swim'.
-  // icon: used on the theme button. scene: background extra.
-  // free: the free square's background (a color letter or hex).
+  // label: the theme button's name. icon: its picture.
+  // free: the free square's background (a color letter or hex) and, optionally,
+  //   faces: the letter color for each row (white if left out).
+  // scene: which scenery background.js draws.
+  // sprites: [art, motion] pairs that drift by. motion: 'fall', 'rise' or 'swim'.
+  // spacing (optional): background area per sprite; higher means fewer.
+  // ground (optional): [frames, how many, speed, positions] along the bottom.
+  //   Positions are fractions of the width; left out, the items are spread evenly.
   const THEMES = {
     sf: {
       label: 'San Francisco', icon: bridge, free: { background: '#1f4a66' }, scene: 'bay', spacing: 30000,
@@ -67,7 +71,6 @@
     canyon: {
       label: 'Canyon', icon: mesa, free: { background: 'a' }, scene: 'mesas', spacing: 80000,
       sprites: [[hawk, 'swim']],
-      // Along the desert floor: [frames, how many, speed, optional positions].
       ground: [[[cactus], 5, 0], [snake, 2, 7], [[tumbleweed], 2, 18]],
     },
     sunset: {
@@ -85,17 +88,23 @@
     };
   }
 
+  // Call draw for every visible character of some pixel art.
+  function eachPixel(art, draw) {
+    art.forEach((row, y) => [...row].forEach((char, x) => {
+      if (char !== '.') draw(char, x, y);
+    }));
+  }
+
   // Render pixel art to a small canvas, one canvas pixel per character.
   function paint(art, colors) {
     const canvas = document.createElement('canvas');
     canvas.width = art[0].length;
     canvas.height = art.length;
     const ctx = canvas.getContext('2d');
-    art.forEach((row, y) => [...row].forEach((char, x) => {
-      if (char === '.') return;
+    eachPixel(art, (char, x, y) => {
       ctx.fillStyle = colors[char];
       ctx.fillRect(x, y, 1, 1);
-    }));
+    });
     return canvas;
   }
 
@@ -104,16 +113,14 @@
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 40;
     const ctx = canvas.getContext('2d');
-    const box = (x, y, width, height, color) => {
-      ctx.fillStyle = color;
-      ctx.fillRect(x, y, width, height);
-    };
-    box(0, 0, 40, 40, colors[free.background] ?? free.background);
+    ctx.fillStyle = colors[free.background] ?? free.background;
+    ctx.fillRect(0, 0, 40, 40);
 
     const letters = (dx, dy, color) => [...'FREE'].forEach((letter, i) => {
-      LETTERS[letter].forEach((row, y) => [...row].forEach((char, x) => {
-        if (char === '#') box(7 + i * 7 + x + dx, 15 + y + dy, 1, 1, Array.isArray(color) ? color[y] : color);
-      }));
+      eachPixel(LETTERS[letter], (char, x, y) => {
+        ctx.fillStyle = Array.isArray(color) ? color[y] : color;
+        ctx.fillRect(7 + i * 7 + x + dx, 15 + y + dy, 1, 1);
+      });
     });
     for (let dx = -1; dx <= 1; dx++) {
       for (let dy = -1; dy <= 1; dy++) letters(dx, dy, colors.k); // outline
@@ -155,11 +162,11 @@
     button.append(paint(theme.icon, colorsOf(button)));
 
     button.addEventListener('click', () => {
-      localStorage.setItem(KEY, name);
       apply(name);
+      storage.set(KEY, name);
     });
   }
 
-  const saved = localStorage.getItem(KEY);
+  const saved = storage.get(KEY);
   apply(Object.hasOwn(THEMES, saved) ? saved : 'sf');
 })();

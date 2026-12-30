@@ -8,14 +8,15 @@ const toLines = (value) => value.split('\n').map((line) => line.trim()).filter(B
 // ---- Saved state ----
 
 function loadState() {
+  const empty = { name: '', goals: '', squares: [] };
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY));
+    const saved = JSON.parse(storage.get(KEY));
     if (saved && Array.isArray(saved.squares)) {
       // Cards saved with a different grid size are dropped.
-      return { ...saved, squares: saved.squares.length === SLOTS + 1 ? saved.squares : [] };
+      return { ...empty, ...saved, squares: saved.squares.length === SLOTS + 1 ? saved.squares : [] };
     }
   } catch { /* unreadable: start over */ }
-  return { name: '', goals: '', squares: [] };
+  return empty;
 }
 
 let state = loadState();
@@ -145,7 +146,7 @@ $('form').addEventListener('submit', (event) => {
   event.preventDefault();
   const goals = toLines($('goals').value);
   state = { name: $('name').value.trim(), goals: goals.join('\n'), squares: makeSquares(goals) };
-  localStorage.setItem(KEY, JSON.stringify(state));
+  storage.set(KEY, JSON.stringify(state));
   editing = false;
   render();
 });
